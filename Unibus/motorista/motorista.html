@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rota — Motorista</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+:root {
+  --bg: #111318;
+  --surface: #1c1f27;
+  --surface2: #22262f;
+  --border: #2e333f;
+  --accent: #4f8cff;
+  --accent-dim: rgba(79,140,255,0.12);
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,0.12);
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --text: #f1f3f8;
+  --muted: #636978;
+  --radius: 18px;
+}
+ 
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 430px;
+  margin: 0 auto;
+}
+ 
+/* MAP AREA */
+.map-area {
+  position: relative;
+  height: 340px;
+  background: #181c25;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+ 
+/* SVG fake map */
+.map-svg {
+  width: 100%;
+  height: 100%;
+}
+ 
+/* MAP OVERLAYS */
+.map-top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(to bottom, rgba(17,19,24,0.9) 0%, transparent 100%);
+}
+ 
+.map-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+}
+ 
+.map-logo span { color: var(--accent); }
+ 
+.map-badge {
+  background: var(--green);
+  color: #fff;
+  font-family: 'Syne', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 100px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+ 
+.live-dot {
+  width: 6px; height: 6px;
+  background: #fff;
+  border-radius: 50%;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+ 
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+ 
+/* PROGRESS BAR */
+.progress-bar-wrap {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 0 16px 14px;
+  background: linear-gradient(to top, rgba(17,19,24,0.95) 0%, transparent 100%);
+}
+ 
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 6px;
+}
+ 
+.progress-track {
+  height: 5px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 100px;
+  overflow: hidden;
+}
+ 
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 100px;
+  width: 35%;
+  transition: width 0.5s ease;
+}
+ 
+/* ETA PILL */
+.eta-pill {
+  position: absolute;
+  bottom: 52px;
+  right: 16px;
+  background: #fff;
+  color: #111;
+  border-radius: 12px;
+  padding: 8px 14px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+ 
+.eta-time {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+ 
+.eta-label { font-size: 10px; color: #666; margin-top: 2px; }
+ 
+/* BOTTOM SHEET */
+.bottom-sheet {
+  flex: 1;
+  background: var(--bg);
+  border-radius: 24px 24px 0 0;
+  margin-top: -20px;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+ 
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 12px auto 0;
+  flex-shrink: 0;
+}
+ 
+/* ROUTE INFO */
+.route-info {
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+ 
+.route-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+ 
+.route-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+ 
+.route-stats {
+  display: flex;
+  gap: 16px;
+  text-align: right;
+}
+ 
+.stat { }
+.stat-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+ 
+.stat-label { font-size: 10px; color: var(--muted); }
+ 
+/* TABS */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+ 
+.tab {
+  flex: 1;
+  padding: 12px 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+ 
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+ 
+/* STOP LIST */
+.stop-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0 100px;
+}
+ 
+.stop-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  padding: 0 20px;
+  cursor: pointer;
+  position: relative;
+}
+ 
+.stop-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 36px;
+  flex-shrink: 0;
+  padding-top: 14px;
+}
+ 
+.stop-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+ 
+.stop-dot.done { border-color: var(--green); background: var(--green); }
+.stop-dot.current { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px var(--accent-dim); }
+.stop-dot.next { border-color: var(--accent); background: transparent; }
+ 
+.stop-line {
+  width: 2px;
+  flex: 1;
+  min-height: 20px;
+  background: var(--border);
+  margin: 3px 0;
+  transition: background 0.2s;
+}
+ 
+.stop-line.done { background: var(--green); }
+ 
+.stop-content {
+  flex: 1;
+  padding: 12px 0 12px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+}
+ 
+.stop-item:last-child .stop-content { border-bottom: none; }
+ 
+.stop-main { flex: 1; }
+ 
+.stop-name {
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+ 
+.stop-item.done .stop-name { color: var(--muted); text-decoration: line-through; }
+.stop-item.current .stop-name { color: var(--accent); font-weight: 700; }
+ 
+.stop-addr { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.stop-time { font-size: 11px; color: var(--muted); margin-top: 4px; }
+ 
+.stop-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+ 
+.stop-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 100px;
+}
+ 
+.stop-badge.embarcou { background: var(--green-dim); color: var(--green); }
+.stop-badge.aguardando { background: var(--accent-dim); color: var(--accent); }
+.stop-badge.cancelou { background: rgba(239,68,68,0.12); color: var(--danger); }
+.stop-badge.ponto-extra { background: rgba(245,158,11,0.12); color: var(--warn); }
+ 
+.stop-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--surface2);
+  font-size: 10px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+ 
+/* ACTION BUTTONS BAR */
+.action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: linear-gradient(to top, var(--bg) 80%, transparent 100%);
+  padding: 16px 20px 24px;
+  display: flex;
+  gap: 10px;
+  z-index: 50;
+}
+ 
+.btn-nav {
+  flex: 1;
+  padding: 15px;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 0.15s, transform 0.1s;
+}
+ 
+.btn-nav:hover { opacity: 0.9; }
+.btn-nav:active { transform: scale(0.97); }
+ 
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+}
+ 
+.btn-icon-only {
+  flex: 0 0 50px;
+  width: 50px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+ 
+.btn-icon-only:hover { border-color: var(--warn); }
+ 
+/* NOTIFICATION TOAST */
+.toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--warn);
+  color: #111;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 100px;
+  opacity: 0;
+  transition: all 0.3s;
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+}
+ 
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+ 
+<!-- TOAST -->
+<div class="toast" id="toast">📍 Ponto alterado: Felipe mudou o endereço</div>
+ 
+<!-- MAP AREA -->
+<div class="map-area">
+  <!-- SVG fake map roads -->
+  <svg class="map-svg" viewBox="0 0 430 340" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background -->
+    <rect width="430" height="340" fill="#1a1e28"/>
+    <!-- Grid blocks -->
+    <rect x="0" y="40" width="90" height="60" fill="#1f2433" rx="2"/>
+    <rect x="100" y="20" width="120" height="70" fill="#1f2433" rx="2"/>
+    <rect x="240" y="10" width="80" height="90" fill="#1f2433" rx="2"/>
+    <rect x="340" y="30" width="90" height="60" fill="#1f2433" rx="2"/>
+ 
+    <rect x="10" y="130" width="100" height="80" fill="#1f2433" rx="2"/>
+    <rect x="130" y="120" width="80" height="90" fill="#1f2433" rx="2"/>
+    <rect x="230" y="130" width="110" height="70" fill="#1f2433" rx="2"/>
+    <rect x="360" y="110" width="70" height="100" fill="#1f2433" rx="2"/>
+ 
+    <rect x="0" y="240" width="110" height="80" fill="#1f2433" rx="2"/>
+    <rect x="140" y="230" width="90" height="90" fill="#1f2433" rx="2"/>
+    <rect x="260" y="250" width="100" height="70" fill="#1f2433" rx="2"/>
+ 
+    <!-- Roads horizontal -->
+    <rect x="0" y="108" width="430" height="14" fill="#252b3a"/>
+    <rect x="0" y="215" width="430" height="14" fill="#252b3a"/>
+    <rect x="0" y="310" width="430" height="14" fill="#252b3a"/>
+ 
+    <!-- Roads vertical -->
+    <rect x="95" y="0" width="12" height="340" fill="#252b3a"/>
+    <rect x="220" y="0" width="12" height="340" fill="#252b3a"/>
+    <rect x="345" y="0" width="12" height="340" fill="#252b3a"/>
+ 
+    <!-- Route path -->
+    <polyline points="60,310 60,215 101,215 101,108 232,108 232,215 280,215 280,310"
+      fill="none" stroke="#4f8cff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
+      opacity="0.85"/>
+ 
+    <!-- Completed route (green) -->
+    <polyline points="60,310 60,215 101,215 101,108"
+      fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ 
+    <!-- Stop markers -->
+    <!-- Stop 1 done -->
+    <circle cx="60" cy="310" r="7" fill="#22c55e" stroke="#111" stroke-width="2"/>
+    <!-- Stop 2 done -->
+    <circle cx="101" cy="215" r="7" fill="#22c55e" stroke="#111" stroke-width="2"/>
+    <!-- Stop 3 CURRENT (pulsing) -->
+    <circle cx="232" cy="108" r="10" fill="none" stroke="#4f8cff" stroke-width="2" opacity="0.4">
+      <animate attributeName="r" values="8;14;8" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.4;0;0.4" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="232" cy="108" r="7" fill="#4f8cff" stroke="#111" stroke-width="2"/>
+    <!-- Stop 4 -->
+    <circle cx="280" cy="215" r="6" fill="#252b3a" stroke="#4f8cff" stroke-width="2"/>
+    <!-- Stop 5 destination -->
+    <rect x="266" y="296" width="28" height="28" rx="4" fill="#111" stroke="#4f8cff" stroke-width="2"/>
+    <text x="280" y="315" text-anchor="middle" fill="#4f8cff" font-size="14">🏫</text>
+ 
+    <!-- Van marker -->
+    <circle cx="165" cy="108" r="14" fill="#4f8cff" stroke="#111" stroke-width="2.5"/>
+    <text x="165" y="113" text-anchor="middle" fill="white" font-size="13">🚐</text>
+  </svg>
+ 
+  <div class="map-top-bar">
+    <div class="map-logo">Uni<span>Bus</span></div>
+    <div class="map-badge"><span class="live-dot"></span> AO VIVO</div>
+  </div>
+ 
+  <div class="eta-pill">
+    <div class="eta-time">4 min</div>
+    <div class="eta-label">próx. parada</div>
+  </div>
+ 
+  <div class="progress-bar-wrap">
+    <div class="progress-label">
+      <span>2 de 5 paradas</span>
+      <span>3,2 km restantes</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill"></div>
+    </div>
+  </div>
+</div>
+ 
+<!-- BOTTOM SHEET -->
+<div class="bottom-sheet">
+  <div class="sheet-handle"></div>
+ 
+  <div class="route-info">
+    <div>
+      <div class="route-name">Unisul - Campus Pedra branca</div>
+      <div class="route-sub">Carlos Roberto · Van Sprinter · ABC-1D23</div>
+    </div>
+    <div class="route-stats">
+      <div class="stat">
+        <div class="stat-val">22</div>
+        <div class="stat-label">a bordo</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">3</div>
+        <div class="stat-label">restantes</div>
+      </div>
+    </div>
+  </div>
+ 
+  <div class="tabs">
+    <div class="tab active">Paradas</div>
+    <div class="tab">Passageiros</div>
+    <div class="tab">Info</div>
+  </div>
+ 
+  <div class="stop-list">
+ 
+    <!-- Stop 1 DONE -->
+    <div class="stop-item done">
+      <div class="stop-left">
+        <div class="stop-dot done"></div>
+        <div class="stop-line done"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-main">
+          <div class="stop-name">Av. Brasil, 1240</div>
+          <div class="stop-addr">Ponto inicial — 3 passageiros</div>
+          <div class="stop-time">07h28 · concluído</div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-badge embarcou">Embarcou</div>
+          <div class="stop-num">1</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Stop 2 DONE -->
+    <div class="stop-item done">
+      <div class="stop-left">
+        <div class="stop-dot done"></div>
+        <div class="stop-line done"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-main">
+          <div class="stop-name">R. das Acácias, 320</div>
+          <div class="stop-addr">2 passageiros</div>
+          <div class="stop-time">07h35 · concluído</div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-badge embarcou">Embarcou</div>
+          <div class="stop-num">2</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Stop 3 CURRENT -->
+    <div class="stop-item current">
+      <div class="stop-left">
+        <div class="stop-dot current"></div>
+        <div class="stop-line"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-main">
+          <div class="stop-name">Praça da Sé — Saída Norte</div>
+          <div class="stop-addr">4 passageiros aguardando</div>
+          <div class="stop-time">⏱ 4 min · chegando agora</div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-badge aguardando">Aguardando</div>
+          <div class="stop-num" style="background:var(--accent-dim);color:var(--accent)">3</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Stop 4 -->
+    <div class="stop-item">
+      <div class="stop-left">
+        <div class="stop-dot next"></div>
+        <div class="stop-line"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-main">
+          <div class="stop-name">Av. Paulista, 900</div>
+          <div class="stop-addr">3 passageiros · ponto alterado</div>
+          <div class="stop-time">07h52 prev.</div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-badge ponto-extra">Pt. extra</div>
+          <div class="stop-num">4</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Stop 5 CANCELOU -->
+    <div class="stop-item">
+      <div class="stop-left">
+        <div class="stop-dot"></div>
+        <div class="stop-line"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-main">
+          <div class="stop-name">R. Vergueiro, 1500</div>
+          <div class="stop-addr">1 cancelamento · 2 aguardam</div>
+          <div class="stop-time">08h00 prev.</div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-badge cancelou">Cancelou</div>
+          <div class="stop-num">5</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Destino -->
+    <div class="stop-item">
+      <div class="stop-left">
+        <div class="stop-dot" style="border-color:var(--accent);width:16px;height:16px;background:transparent"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-main">
+          <div class="stop-name" style="color:var(--accent)">🏫 Unip — Campus Sul</div>
+          <div class="stop-addr">Destino final</div>
+          <div class="stop-time">08h15 prev. chegada</div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-num">🏁</div>
+        </div>
+      </div>
+    </div>
+ 
+  </div>
+</div>
+ 
+<!-- ACTION BAR -->
+<div class="action-bar">
+  <button class="btn-nav" onclick="iniciarNavegacao()">
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+    Navegar
+  </button>
+  <button class="btn-nav btn-secondary" onclick="confirmarEmbarque()">
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    Confirmar
+  </button>
+  <div class="btn-icon-only" onclick="reportarAtraso()" title="Reportar atraso">
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  </div>
+</div>
+ 
+<script>
+  // Show toast on load (simulating real-time notification)
+  setTimeout(() => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3500);
+  }, 1800);
+ 
+  function iniciarNavegacao() {
+    alert('Abrindo navegação para:\nPraça da Sé — Saída Norte');
+  }
+ 
+  function confirmarEmbarque() {
+    const btn = event.currentTarget;
+    btn.style.background = 'var(--green)';
+    btn.textContent = '✓ Confirmado!';
+    setTimeout(() => {
+      btn.style.background = 'var(--surface2)';
+      btn.innerHTML = `<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Confirmar`;
+    }, 2000);
+  }
+ 
+  function reportarAtraso() {
+    const toast = document.getElementById('toast');
+    toast.textContent = '⚠️ Notificação de atraso enviada aos passageiros';
+    toast.style.background = '#ef4444';
+    toast.style.color = '#fff';
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+ 
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

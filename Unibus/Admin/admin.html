@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão — UniBus</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f3ef;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --border: #e2ddd6;
+  --accent: #1a1a2e;
+  --accent2: #e84855;
+  --green: #1db954;
+  --warn: #f59e0b;
+  --text: #1a1a2e;
+  --muted: #8a8578;
+  --radius: 14px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px;
+  background: var(--accent);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 0;
+  flex-shrink: 0;
+}
+
+.sidebar-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  color: #fff;
+  padding: 0 24px 32px;
+  letter-spacing: -0.5px;
+}
+
+.sidebar-logo span { color: #e84855; }
+
+.nav-section {
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+.nav-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  padding: 0 12px;
+  margin-bottom: 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: rgba(255,255,255,0.55);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  margin-bottom: 2px;
+}
+
+.nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+.nav-item.active { background: rgba(232,72,85,0.2); color: #fff; }
+.nav-item.active svg { color: #e84855; }
+
+.nav-badge {
+  margin-left: auto;
+  background: #e84855;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 100px;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 0 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 16px;
+}
+
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e84855, #f59e0b);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.user-info { flex: 1; overflow: hidden; }
+.user-name { font-size: 13px; color: #fff; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+/* MAIN */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* TOP BAR */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.page-date {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: opacity 0.15s;
+}
+
+.btn-primary:hover { opacity: 0.85; }
+
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: border-color 0.15s;
+}
+
+.btn-outline:hover { border-color: var(--accent); }
+
+/* KPI CARDS */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+
+.kpi-card.blue::before { background: #3b82f6; }
+.kpi-card.green::before { background: var(--green); }
+.kpi-card.red::before { background: var(--accent2); }
+.kpi-card.warn::before { background: var(--warn); }
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.kpi-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.kpi-sub {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kpi-delta {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.kpi-delta.up { color: var(--green); }
+.kpi-delta.down { color: var(--accent2); }
+
+/* CONTENT GRID */
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+}
+
+/* TABLE CARD */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.search-input {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  width: 200px;
+  transition: border-color 0.15s;
+}
+
+.search-input:focus { border-color: var(--accent); }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; }
+
+thead th {
+  padding: 12px 22px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+  cursor: pointer;
+}
+
+tbody tr:hover { background: var(--surface2); }
+tbody tr:last-child { border-bottom: none; }
+
+tbody td {
+  padding: 13px 22px;
+  font-size: 13px;
+}
+
+.cell-name { font-weight: 500; }
+.cell-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pill.ativo { background: rgba(29,185,84,0.1); color: var(--green); }
+.pill.inativo { background: rgba(232,72,85,0.1); color: var(--accent2); }
+.pill.pendente { background: rgba(245,158,11,0.1); color: var(--warn); }
+
+.pill-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.mono {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+}
+
+.action-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all 0.15s;
+}
+
+.action-btn:hover { border-color: var(--accent); color: var(--text); }
+
+/* SIDE PANEL */
+.side-panel { display: flex; flex-direction: column; gap: 16px; }
+
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.alert-item:last-child { border-bottom: none; }
+
+.alert-icon {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 16px;
+}
+
+.alert-icon.warn { background: rgba(245,158,11,0.1); }
+.alert-icon.red { background: rgba(232,72,85,0.1); }
+.alert-icon.blue { background: rgba(59,130,246,0.1); }
+
+.alert-text { font-size: 13px; font-weight: 500; }
+.alert-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* MINI CHART */
+.chart-wrap {
+  padding: 20px 22px;
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 100px;
+  margin-bottom: 8px;
+}
+
+.bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.bar {
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  background: var(--accent);
+  opacity: 0.15;
+  transition: opacity 0.2s;
+  min-height: 4px;
+}
+
+.bar.today { background: var(--accent2); opacity: 1; }
+.bar-col:hover .bar { opacity: 0.4; }
+
+.bar-label { font-size: 10px; color: var(--muted); }
+
+/* ROTAS HOJE */
+.rota-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rota-row:last-child { border-bottom: none; }
+
+.rota-line {
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.rota-info { flex: 1; }
+.rota-name { font-size: 13px; font-weight: 500; }
+.rota-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.rota-count { font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-align: right; }
+.rota-count span { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .content-grid { grid-template-columns: 1fr; }
+  .main { padding: 20px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">Van<span>Go</span></div>
+
+  <div class="nav-section">
+    <div class="nav-label">Principal</div>
+    <div class="nav-item active">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Passageiros
+      <span class="nav-badge">58</span>
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+      Rotas
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      Veículos
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+      Contratos
+    </div>
+  </div>
+
+  <div class="nav-section" style="margin-top:8px">
+    <div class="nav-label">Financeiro</div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Pagamentos
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      Relatórios
+    </div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-row">
+      <div class="user-avatar">MF</div>
+      <div class="user-info">
+        <div class="user-name">Marcos Ferreira</div>
+        <div class="user-role">Administrador</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="page-title">Dashboard</div>
+      <div class="page-date">Quinta-feira, 30 de abril de 2026</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-outline">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Exportar
+      </button>
+      <button class="btn-primary">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Novo passageiro
+      </button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Passageiros ativos</div>
+      <div class="kpi-value">58</div>
+      <div class="kpi-sub"><span class="kpi-delta up">+3</span> este mês</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Confirmados hoje</div>
+      <div class="kpi-value">41</div>
+      <div class="kpi-sub"><span class="kpi-delta up">70,6%</span> de presença</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Cancelamentos hoje</div>
+      <div class="kpi-value">7</div>
+      <div class="kpi-sub"><span class="kpi-delta down">+2</span> vs. ontem</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Alertas pendentes</div>
+      <div class="kpi-value">4</div>
+      <div class="kpi-sub">CNH e docs vencendo</div>
+    </div>
+  </div>
+
+  <!-- CONTENT GRID -->
+  <div class="content-grid">
+
+    <!-- TABLE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Passageiros</div>
+        <input class="search-input" type="text" placeholder="Buscar por nome...">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Rota</th>
+            <th>Hoje</th>
+            <th>Pagamento</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="cell-name">Ana Lima</div><div class="cell-sub">CPF: 123.456.789-00</div></td>
+            <td>Unisul — Campus Pedra Branca</td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Confirmou</span></td>
+            <td><span class="mono">Pix</span></td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Ativo</span></td>
+            <td><button class="action-btn">Ver</button></td>
+          </tr>
+          <tr>
+            <td><div class="cell-name">Bruno Costa</div><div class="cell-sub">CPF: 987.654.321-00</div></td>
+            <td>Anhanguera — São José</td>
+            <td><span class="pill inativo"><span class="pill-dot"></span>Cancelou</span></td>
+            <td><span class="mono">Boleto</span></td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Ativo</span></td>
+            <td><button class="action-btn">Ver</button></td>
+          </tr>
+          <tr>
+            <td><div class="cell-name">Carla Santos</div><div class="cell-sub">CPF: 111.222.333-44</div></td>
+            <td>Unisul — Campus Pedra Branca</td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Confirmou</span></td>
+            <td><span class="mono">Cartão</span></td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Ativo</span></td>
+            <td><button class="action-btn">Ver</button></td>
+          </tr>
+          <tr>
+            <td><div class="cell-name">Diego Ramos</div><div class="cell-sub">CPF: 555.666.777-88</div></td>
+            <td>Anhanguera — São José</td>
+            <td><span class="pill pendente"><span class="pill-dot"></span>Aguardando</span></td>
+            <td><span class="mono">Pix</span></td>
+            <td><span class="pill pendente"><span class="pill-dot"></span>Pendente</span></td>
+            <td><button class="action-btn">Ver</button></td>
+          </tr>
+          <tr>
+            <td><div class="cell-name">Elisa Marta</div><div class="cell-sub">CPF: 999.888.777-66</div></td>
+            <td>Estácio - São José</td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Confirmou</span></td>
+            <td><span class="mono">Cartão</span></td>
+            <td><span class="pill inativo"><span class="pill-dot"></span>Inativo</span></td>
+            <td><button class="action-btn">Ver</button></td>
+          </tr>
+          <tr>
+            <td><div class="cell-name">Felipe Araújo</div><div class="cell-sub">CPF: 333.444.555-22</div></td>
+            <td>Anhanguera — São José</td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Confirmou</span></td>
+            <td><span class="mono">Pix</span></td>
+            <td><span class="pill ativo"><span class="pill-dot"></span>Ativo</span></td>
+            <td><button class="action-btn">Ver</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="side-panel">
+
+      <!-- Alertas -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Alertas</div>
+          <span style="font-size:12px;color:var(--accent2);cursor:pointer;font-weight:600">4 pendentes</span>
+        </div>
+        <div class="alert-item">
+          <div class="alert-icon warn">⚠️</div>
+          <div>
+            <div class="alert-text">CNH vencendo em 12 dias</div>
+            <div class="alert-sub">Carlos Roberto — Motorista</div>
+          </div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-icon red">🔴</div>
+          <div>
+            <div class="alert-text">Licença do veículo vencida</div>
+            <div class="alert-sub">Sprinter — ABC-1D23</div>
+          </div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-icon warn">🔧</div>
+          <div>
+            <div class="alert-text">Manutenção preventiva</div>
+            <div class="alert-sub">Van VW — DEF-4G56 · 5.000 km</div>
+          </div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-icon blue">💳</div>
+          <div>
+            <div class="alert-text">Pagamento em atraso</div>
+            <div class="alert-sub">Diego Ramos · há 3 dias</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rotas hoje -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Rotas hoje</div>
+          <span style="font-size:12px;color:var(--muted)">3 ativas</span>
+        </div>
+
+        <div class="rota-row">
+          <div class="rota-line" style="background:#3b82f6"></div>
+          <div class="rota-info">
+            <div class="rota-name">Unisul — Campus Pedra Branca</div>
+            <div class="rota-meta">Carlos R. · Saída 07h30</div>
+          </div>
+          <div class="rota-count">22 <span>/ 28</span></div>
+        </div>
+        <div class="rota-row">
+          <div class="rota-line" style="background:#1db954"></div>
+          <div class="rota-info">
+            <div class="rota-name">Anhanguera — São José</div>
+            <div class="rota-meta">Ana Paula · Saída 07h00</div>
+          </div>
+          <div class="rota-count">15 <span>/ 20</span></div>
+        </div>
+        <div class="rota-row">
+          <div class="rota-line" style="background:#f59e0b"></div>
+          <div class="rota-info">
+            <div class="rota-name">Estácio - São José</div>
+            <div class="rota-meta">Ricardo M. · Saída 08h15</div>
+          </div>
+          <div class="rota-count">4 <span>/ 10</span></div>
+        </div>
+      </div>
+
+      <!-- Mini chart -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Presenças esta semana</div>
+        </div>
+        <div class="chart-wrap">
+          <div class="bar-chart">
+            <div class="bar-col">
+              <div class="bar" style="height:72%"></div>
+              <div class="bar-label">Seg</div>
+            </div>
+            <div class="bar-col">
+              <div class="bar" style="height:85%"></div>
+              <div class="bar-label">Ter</div>
+            </div>
+            <div class="bar-col">
+              <div class="bar" style="height:68%"></div>
+              <div class="bar-label">Qua</div>
+            </div>
+            <div class="bar-col">
+              <div class="bar today" style="height:70%"></div>
+              <div class="bar-label" style="color:var(--accent2);font-weight:600">Hj</div>
+            </div>
+            <div class="bar-col">
+              <div class="bar" style="height:20%;opacity:0.05"></div>
+              <div class="bar-label">Sex</div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);text-align:center">Média semanal: 74% de confirmação</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+</body>
+</html>
